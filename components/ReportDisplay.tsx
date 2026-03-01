@@ -1,0 +1,125 @@
+import React from 'react';
+import { ControversyReport } from '../types';
+import { LinkIcon, BookOpenIcon, AlertTriangleIcon } from './Icons';
+
+interface ReportDisplayProps {
+  report: ControversyReport;
+}
+
+const ReportDisplay: React.FC<ReportDisplayProps> = ({ report }) => {
+  
+  // A simple way to process the markdown for display without external libraries
+  // We split by newlines and handle basic headers/bullets
+  const renderMarkdown = (text: string) => {
+    return text.split('\n').map((line, index) => {
+      // Headers
+      if (line.startsWith('### ')) {
+        return <h3 key={index} className="text-xl font-bold text-stone-900 mt-6 mb-3 font-serif border-b border-stone-200 pb-1">{line.replace('### ', '')}</h3>;
+      }
+      if (line.startsWith('## ')) {
+        return <h2 key={index} className="text-2xl font-bold text-red-900 mt-8 mb-4 font-serif">{line.replace('## ', '')}</h2>;
+      }
+      if (line.startsWith('# ')) {
+        return <h1 key={index} className="text-3xl font-bold text-stone-900 mt-6 mb-4 font-serif">{line.replace('# ', '')}</h1>;
+      }
+      
+      // Bullets
+      if (line.trim().startsWith('* ') || line.trim().startsWith('- ')) {
+        return (
+          <div key={index} className="flex items-start mb-2 ml-4">
+            <span className="mr-2 text-red-600 mt-1.5">•</span>
+            <p className="text-stone-800 leading-relaxed">{line.replace(/^[\*\-]\s+/, '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>
+          </div>
+        );
+      }
+      
+      // Bold Text replacement in regular paragraphs
+      const parts = line.split(/(\*\*.*?\*\*)/g);
+      const processedLine = parts.map((part, i) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+              return <strong key={i} className="font-semibold text-stone-900">{part.slice(2, -2)}</strong>
+          }
+          return part;
+      });
+
+      // Empty lines
+      if (line.trim() === '') {
+        return <div key={index} className="h-2"></div>;
+      }
+
+      // Paragraphs
+      return <p key={index} className="text-stone-700 mb-2 leading-relaxed">{processedLine}</p>;
+    });
+  };
+
+  return (
+    <div className="animate-fade-in-up">
+      {/* Report Header */}
+      <div className="bg-white border-b border-stone-200 p-6 md:p-10">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-center gap-3 text-red-700 mb-2 font-semibold uppercase tracking-wider text-xs">
+             <AlertTriangleIcon className="w-4 h-4" />
+             <span>Investigative Report</span>
+          </div>
+          <h1 className="text-4xl md:text-5xl font-bold text-stone-900 font-serif mb-4">
+            {report.companyName}
+          </h1>
+          <p className="text-stone-500 italic">
+            Generated on {new Date().toLocaleDateString()} • AI Analysis with Web Grounding
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto p-6 md:p-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
+        
+        {/* Main Content */}
+        <div className="lg:col-span-2">
+          <div className="prose prose-stone max-w-none">
+            {renderMarkdown(report.summary)}
+          </div>
+        </div>
+
+        {/* Sidebar: Sources */}
+        <div className="lg:col-span-1 space-y-8">
+          <div className="bg-stone-100 p-6 rounded-lg border border-stone-200 sticky top-6">
+            <h3 className="text-lg font-bold text-stone-900 flex items-center gap-2 mb-4 font-serif">
+              <BookOpenIcon className="w-5 h-5" />
+              Cited Sources
+            </h3>
+            {report.sources.length === 0 ? (
+              <p className="text-stone-500 text-sm">No specific web sources were returned by the search tool, though the information is based on general knowledge.</p>
+            ) : (
+              <ul className="space-y-3">
+                {report.sources.map((source, idx) => (
+                  <li key={idx} className="group">
+                    <a 
+                      href={source.uri} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="block text-sm text-stone-700 hover:text-red-700 transition-colors"
+                    >
+                      <div className="font-medium mb-0.5 group-hover:underline line-clamp-2">
+                        {source.title || "Untitled Source"}
+                      </div>
+                      <div className="flex items-center text-xs text-stone-500 gap-1 truncate">
+                        <LinkIcon className="w-3 h-3" />
+                        {new URL(source.uri).hostname.replace('www.', '')}
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-6 pt-6 border-t border-stone-200">
+               <p className="text-xs text-stone-400">
+                 Disclaimer: This report is generated by AI using Google Search results. Verify all claims independently.
+               </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ReportDisplay;
